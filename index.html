@@ -33,8 +33,8 @@
 //   |https://<host>.<tailnet>.ts.net[:port]/…  a fallback to the web hub, offered as a link and only on a tailnet address
 (function () {
   var raw = location.hash.slice(1), uri = "", web = "";
-  var bar = raw.indexOf("|");
-  if (bar >= 0) { try { web = decodeURIComponent(raw.slice(bar + 1)); } catch (e) { web = ""; } raw = raw.slice(0, bar); }
+  var cut = raw.match(/\||%7C/i), bar = cut ? cut.index : -1;   // 2026-12-06 22:2x: a chat app may send the bar as %7C
+  if (bar >= 0) { try { web = decodeURIComponent(raw.slice(bar + cut[0].length)); } catch (e) { web = ""; } raw = raw.slice(0, bar); }
   try { uri = decodeURIComponent(raw); } catch (e) { uri = ""; }
   var obs = /^obsidian:\/\/(advanced-uri|open)\?vault=(Agent(%20| )Workspace|Cerebro)(&|$)/.test(uri);
   var hub = /^hub:\/\/(paper|rule|plan|room|next|draft|narratives|home|approve)(\?|$)/.test(uri);
