@@ -31,7 +31,12 @@
 //   obsidian://advanced-uri|open?vault=Agent Workspace|Cerebro…   (the vaults, 2026-10-07)
 //   hub://paper|rule|plan|room|next|draft|narratives|home|approve…  (the Hub app, 2026-12-06), optionally followed by
 //   |https://<host>.<tailnet>.ts.net[:port]/…  a fallback to the web hub, offered as a link and only on a tailnet address
-(function () {
+// 2026-12-09: the Claude app now opens these in a real browser tab that stays open, and a new door link differs from the last
+// only after the #, which never reloads a page. So the door re-runs on hashchange (a new link into the open tab) and on
+// pageshow from the back/forward cache, not only on first load.
+var timer = 0, last = null;
+function door() {
+  if (location.hash === last) return; last = location.hash; clearTimeout(timer);
   var raw = location.hash.slice(1), uri = "", web = "";
   var cut = raw.match(/\||%7C/i), bar = cut ? cut.index : -1;   // 2026-12-06 22:2x: a chat app may send the bar as %7C
   if (bar >= 0) { try { web = decodeURIComponent(raw.slice(bar + cut[0].length)); } catch (e) { web = ""; } raw = raw.slice(0, bar); }
@@ -39,17 +44,22 @@
   var obs = /^obsidian:\/\/(advanced-uri|open)\?vault=(Agent(%20| )Workspace|Cerebro)(&|$)/.test(uri);
   var hub = /^hub:\/\/(paper|rule|plan|room|next|draft|narratives|home|approve)(\?|$)/.test(uri);
   if (!/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.ts\.net(:\d+)?\//.test(web)) web = "";
-  var h = document.getElementById("h"), go = document.getElementById("go"), w = document.getElementById("web");
-  if (!obs && !hub) { h.textContent = "Not a link this page opens"; document.getElementById("why").hidden = false; return; }
+  var h = document.getElementById("h"), go = document.getElementById("go"), w = document.getElementById("web"),
+      nm = document.getElementById("name"), why = document.getElementById("why");
+  go.hidden = true; w.hidden = true; why.hidden = true; nm.textContent = "";
+  if (!obs && !hub) { h.textContent = "Not a link this page opens"; why.hidden = false; return; }
   var m = uri.match(/[?&](filepath|file|name|room)=([^&]*)/);
-  if (m) { try { document.getElementById("name").textContent = decodeURIComponent(m[2]).split("/").pop().replace(/\.md$/, ""); } catch (e) {} }
+  if (m) { try { nm.textContent = decodeURIComponent(m[2]).split("/").pop().replace(/\.md$/, ""); } catch (e) {} }
   h.textContent = hub ? "Opening Hub…" : "Opening Obsidian…";
   go.textContent = hub ? "Open in Hub" : "Open in Obsidian";
   go.href = uri; go.hidden = false;
-  if (web) w.href = web;
+  w.href = web || "#";
   location.replace(uri);
-  setTimeout(function () { h.textContent = "Tap to open"; if (web) w.hidden = false; }, 1200);
-})();
+  timer = setTimeout(function () { h.textContent = "Tap to open"; if (web) w.hidden = false; }, 1200);
+}
+door();
+window.addEventListener("hashchange", door);
+window.addEventListener("pageshow", function (e) { if (e.persisted) { last = null; door(); } });
 </script>
 </body>
 </html>
